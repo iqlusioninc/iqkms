@@ -1,39 +1,29 @@
-//! Error types.
+//! Signing service errors.
 
 use std::fmt;
-use types::BoxError;
 
 /// Result type with the `iqkms-signing` crate's [`Error`] type.
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Error type.
-// TODO(tarcieri): convert this into an enum?
-#[derive(Clone, Copy, Debug)]
-pub struct Error;
+/// Failure to register, find, or use a signer.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Error {
+    /// Another signer already owns this key or address.
+    DuplicateKey,
+    /// No registered key matches the requested handle.
+    KeyNotFound,
+    /// The provider could not produce a signature.
+    SigningFailed,
+}
 
 impl std::error::Error for Error {}
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Error")
-    }
-}
-
-impl From<BoxError> for Error {
-    fn from(_: BoxError) -> Error {
-        Error
-    }
-}
-
-impl From<crypto::signature::Error> for Error {
-    fn from(_: crypto::signature::Error) -> Error {
-        Error
-    }
-}
-
-#[cfg(feature = "ethereum")]
-impl From<types::Error> for Error {
-    fn from(_: types::Error) -> Error {
-        Error
+        f.write_str(match self {
+            Self::DuplicateKey => "duplicate signing key",
+            Self::KeyNotFound => "signing key not found",
+            Self::SigningFailed => "signing operation failed",
+        })
     }
 }

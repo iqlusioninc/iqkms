@@ -25,9 +25,21 @@ impl SigningService {
         Self::default()
     }
 
+    /// Register a secp256k1 signer by its derived Ethereum address.
+    ///
+    /// A duplicate address returns [`Error::DuplicateKey`] and leaves the first
+    /// signer in place. Register keys before wrapping the service in a buffer.
+    #[cfg(feature = "ethereum")]
+    pub fn add_secp256k1(
+        &mut self,
+        key: crypto::signature::ecdsa::secp256k1::SigningKey,
+    ) -> Result<()> {
+        self.keyring.add(key.into())
+    }
+
     /// Sign the given prehash using the key with the given handle.
     #[cfg(feature = "ethereum")]
-    fn sign_prehash(&self, key_handle: KeyHandle, prehash: &[u8]) -> Result<Response> {
+    fn sign_prehash(&self, key_handle: KeyHandle, prehash: &[u8; 32]) -> Result<Response> {
         let signing_key = match key_handle {
             KeyHandle::Ethereum(eth_addr) => self.keyring.find_by_eth_address(&eth_addr)?,
         };
@@ -73,7 +85,7 @@ pub enum Request {
         key_handle: KeyHandle,
 
         /// Message prehash to be signed.
-        prehash: Bytes,
+        prehash: [u8; 32],
     },
 }
 
@@ -90,8 +102,7 @@ pub enum Response {
     },
 }
 
-/// Handle to a key in the signing keyring.
-// TODO(tarcieri): OCap-like access control for key handles?
+/// Public identifier used to select a key. The caller must authorize its use separately.
 #[derive(Clone, Debug, Eq, Hash, PartialEq, PartialOrd, Ord)]
 pub enum KeyHandle {
     /// Key identified by its Ethereum address, e.g.
@@ -104,5 +115,50 @@ pub enum KeyHandle {
 impl From<ethereum::Address> for KeyHandle {
     fn from(eth_addr: ethereum::Address) -> KeyHandle {
         KeyHandle::Ethereum(eth_addr)
+    }
+}
+
+#[cfg(all(test, feature = "ethereum"))]
+mod tests {
+    use super::*;
+    use crypto::signature::{
+        self,
+        ecdsa::secp256k1::{Secp256k1Signer, Signature, SigningKey, VerifyingKey},
+        hazmat::PrehashSigner,
+    };
+
+    // The duplicate advertises the same public key but cannot sign. A successful
+    // request after registration fails must still use the original provider.
+    struct Unavailable(VerifyingKey);
+
+    impl Secp256k1Signer for Unavailable {
+        fn verifying_key(&self) -> VerifyingKey {
+            self.0
+        }
+    }
+
+    impl PrehashSigner<Signature> for Unavailable {
+        fn sign_prehash(&self, _: &[u8]) -> signature::Result<Signature> {
+            Err(signature::Error::new())
+        }
+    }
+
+    #[test]
+    fn duplicate_registration_preserves_the_original_signer() {
+        // Scalar one selects the secp256k1 generator, with a known Ethereum address.
+        let mut scalar = [0u8; 32];
+        scalar[31] = 1;
+        let key = SigningKey::from_bytes(&scalar).expect("valid test scalar");
+        let duplicate = SigningKey::new(Box::new(Unavailable(key.verifying_key())));
+        let mut service = SigningService::new();
+        service.add_secp256k1(key).expect("first registration");
+        assert_eq!(service.add_secp256k1(duplicate), Err(Error::DuplicateKey));
+
+        let address = "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
+            .parse::<ethereum::Address>()
+            .expect("valid test address");
+        service
+            .sign_prehash(address.into(), &[12; 32])
+            .expect("original signer");
     }
 }

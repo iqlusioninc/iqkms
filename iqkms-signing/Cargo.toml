@@ -18,7 +18,7 @@ readme = "README.md"
 [dependencies.crypto]
 package = "iq-crypto"
 version = "0.0.1"
-features = ["ecdsa", "getrandom", "sha2", "std"]
+features = ["ecdsa", "std"]
 path = "../iq-crypto"
 
 [dependencies]
@@ -26,7 +26,7 @@ tower = "0.5"
 types = { package = "iqkms-types", version = "0.0.1", path = "../iqkms-types" }
 
 [features]
-ethereum = ["crypto/sha3", "secp256k1", "types/ethereum"]
+ethereum = ["secp256k1", "types/ethereum"]
 secp256k1 = ["crypto/secp256k1"]
 
 [package.metadata.docs.rs]

@@ -1,6 +1,7 @@
 //! iqkms Ethereum services.
 //!
-//! Implements an RPC service with the following features: transaction signing.
+//! Signs caller-supplied digests. The caller constructs and validates the
+//! Ethereum signing preimage, including any chain ID or typed-data domain.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![doc = include_str!("../README.md")]

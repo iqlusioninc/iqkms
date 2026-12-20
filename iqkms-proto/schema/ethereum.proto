@@ -2,13 +2,15 @@ syntax = "proto3";
 
 package iqkms.ethereum;
 
-// Ethereum signer service.
+// Ethereum signer service. Both methods take a prepared 32-byte digest.
+// The service cannot inspect the original message or transaction.
 service Signer {
   // Sign a Keccak256 message digest (for e.g. EIP-712)
   // <https://eips.ethereum.org/EIPS/eip-712>
   rpc SignDigest (SignDigestRequest) returns (Signature) {}
 
-  // Sign a Keccak256 message digest according to EIP-155 conventions.
+  // Encode the chain ID in v for a protected legacy transaction. The caller
+  // must include the chain ID in the EIP-155 preimage before hashing.
   // <https://eips.ethereum.org/EIPS/eip-155>
   rpc SignEip155 (SignEip155Request) returns (Signature) {}
 }
@@ -37,12 +39,12 @@ message SignEip155Request {
 
 // ECDSA/secp256k1 signature with recovery component `v`.
 message Signature {
-  /// ECDSA signature `r` component.
+  // ECDSA signature r, 32 bytes in big-endian order.
   bytes r = 1;
 
-  /// ECDSA signature `s` component.
+  // Canonical low s, 32 bytes in big-endian order.
   bytes s = 2;
 
-  /// `v` component: encodes recovery ID and chain ID.
+  // SignDigest uses 27 + parity. SignEip155 uses 2 * chain_id + 35 + parity.
   uint64 v = 3;
 }

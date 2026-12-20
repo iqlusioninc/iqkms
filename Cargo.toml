@@ -2,7 +2,7 @@
 resolver = "3"
 members = [
     "cometbft-p2p",
-    "ethers-iqkms",
+    "alloy-signer-iqkms",
     "iq-crypto",
     "iqkms",
     "iqkms-ethereum",

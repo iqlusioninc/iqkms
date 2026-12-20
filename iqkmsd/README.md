@@ -6,15 +6,16 @@
 ![Apache 2.0][license-image]
 ![Rust Version][rustc-image]
 
-*iqkms* daemon: cryptographic key management service application providing a
-gRPC API and support for a variety of key storage methods including [YubiHSM2]
-devices.
+The *iqkms* daemon serves the Ethereum digest signing API over gRPC.
 
 [Documentation][docs-link]
 
 ## About
 
-This is the main executable for the iqkms application.
+The daemon listens on `[::1]:27100` with an empty keyring. There is no
+configuration for loading keys, connecting hardware, or authorizing callers.
+The [Alloy integration tests](../alloy-signer-iqkms/tests/ethereum.rs) show how to
+register a signer in an embedded service using a public example key.
 
 ## Status
 
@@ -67,6 +68,5 @@ licensed as above, without any additional terms or conditions.
 
 [//]: # (links)
 
-[YubiHSM2]: https://developers.yubico.com/YubiHSM2/
 [CODE_OF_CONDUCT.md]: https://github.com/iqlusioninc/iqkms/blob/main/CODE_OF_CONDUCT.md
 [CONTRIBUTING.md]: https://github.com/iqlusioninc/iqkms/blob/main/CONTRIBUTING.md

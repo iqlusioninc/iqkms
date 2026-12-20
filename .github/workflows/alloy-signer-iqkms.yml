@@ -1,13 +1,15 @@
-name: ethers-iqkms
+name: alloy-signer-iqkms
 
 on:
   pull_request:
     paths:
-      - ".github/workflows/ethers-iqkms.yml"
+      - ".github/workflows/alloy-signer-iqkms.yml"
       - "Cargo.*"
-      - "ethers-iqkms/**"
+      - "alloy-signer-iqkms/**"
       - "iqkms/**"
       - "iqkms-ethereum/**"
+      - "iqkms-signing/**"
+      - "iq-crypto/**"
       - "iqkms-proto/**"
       - "iqkms-types/**"
   push:
@@ -16,7 +18,7 @@ on:
 
 defaults:
   run:
-    working-directory: ethers-iqkms
+    working-directory: alloy-signer-iqkms
 
 env:
   CARGO_INCREMENTAL: 0
@@ -28,7 +30,7 @@ jobs:
     strategy:
       matrix:
         rust:
-          - 1.88 # MSRV
+          - 1.94.1 # MSRV
           - stable
     steps:
       - uses: actions/checkout@v5

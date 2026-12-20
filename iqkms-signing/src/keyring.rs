@@ -1,50 +1,32 @@
 use crate::{Error, Result, signing_key::SigningKey, verifying_key::VerifyingKey};
 use std::{
-    collections::BTreeMap as Map,
+    collections::{BTreeMap, btree_map::Entry},
     fmt::{self, Debug},
 };
+use types::ethereum::Address;
 
-#[cfg(feature = "ethereum")]
-use types::ethereum;
-
-/// Keys for producing digital signatures.
+/// Keys for producing digital signatures, indexed by their Ethereum address.
 #[derive(Default)]
 pub(crate) struct Keyring {
-    /// Signing keys.
-    keys: Map<VerifyingKey, SigningKey>,
-
-    /// Ethereum address index.
-    #[cfg(feature = "ethereum")]
-    eth_index: Map<ethereum::Address, VerifyingKey>,
+    keys: BTreeMap<Address, SigningKey>,
 }
 
 impl Keyring {
-    /// Add a key to the ring.
-    #[allow(dead_code)] // TODO(tarcieri): use me!
+    /// Register a signer without replacing an existing provider for this address.
     pub fn add(&mut self, signing_key: SigningKey) -> Result<()> {
-        let verifying_key = signing_key.verifying_key();
-
-        #[cfg(feature = "ethereum")]
-        #[allow(irrefutable_let_patterns)]
-        if let VerifyingKey::EcdsaSecp256k1(vk) = &verifying_key {
-            self.eth_index.insert(vk.try_into()?, verifying_key.clone());
-        }
-
-        if self.keys.insert(verifying_key, signing_key).is_some() {
-            Err(Error)
-        } else {
-            Ok(())
+        let VerifyingKey::EcdsaSecp256k1(key) = signing_key.verifying_key();
+        match self.keys.entry(Address::from_public_key(&key)) {
+            Entry::Vacant(entry) => {
+                entry.insert(signing_key);
+                Ok(())
+            }
+            Entry::Occupied(_) => Err(Error::DuplicateKey),
         }
     }
 
     /// Find a key by its Ethereum address.
-    #[cfg(feature = "ethereum")]
-    #[cfg_attr(docsrs, doc(cfg(feature = "ethereum")))]
-    pub fn find_by_eth_address(&self, eth_addr: &ethereum::Address) -> Result<&SigningKey> {
-        self.eth_index
-            .get(eth_addr)
-            .and_then(|vk| self.keys.get(vk))
-            .ok_or(Error)
+    pub fn find_by_eth_address(&self, addr: &Address) -> Result<&SigningKey> {
+        self.keys.get(addr).ok_or(Error::KeyNotFound)
     }
 }
 
