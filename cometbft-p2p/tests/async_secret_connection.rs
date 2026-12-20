@@ -23,13 +23,12 @@ async fn integration_test() {
     let bob_sk = IdentitySecret::generate(&mut OsRng);
 
     let bob_pk = bob_sk.verifying_key();
-    let sock_path = sock_temp_path();
-    let server_socket = unix::net::UnixListener::bind(sock_path.clone()).unwrap();
-    let server_handle = thread::spawn(move || {
-        TestServer::run(server_socket.accept().unwrap().0, bob_sk, NUM_REQUESTS)
-    });
-
-    let client_socket = tokio::net::UnixStream::connect(sock_path).await.unwrap();
+    // Use an already connected pair, as in the synchronous test. Only
+    // Tokio's end should be nonblocking. The test server uses std::io.
+    let (client_socket, server_socket) = unix::net::UnixStream::pair().unwrap();
+    client_socket.set_nonblocking(true).unwrap();
+    let client_socket = tokio::net::UnixStream::from_std(client_socket).unwrap();
+    let server_handle = thread::spawn(move || TestServer::run(server_socket, bob_sk, NUM_REQUESTS));
     let mut conn = AsyncSecretConnection::new(client_socket, &alice_sk)
         .await
         .unwrap();
@@ -53,14 +52,6 @@ async fn integration_test() {
     }
 
     server_handle.join().unwrap();
-}
-
-// Get a temporary path for the Unix domain socket
-fn sock_temp_path() -> std::path::PathBuf {
-    std::env::temp_dir().join(format!(
-        "async_secret_connection_{}_sock",
-        std::process::id()
-    ))
 }
 
 // Get a random message between `0..MAX_MSG_LEN`

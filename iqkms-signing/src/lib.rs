@@ -24,10 +24,14 @@
 )]
 
 mod error;
-mod keyring;
 mod service;
-mod signing_key;
 mod verifying_key;
+
+// Ethereum is currently the only service that can select a signing key.
+#[cfg(feature = "ethereum")]
+mod keyring;
+#[cfg(feature = "ethereum")]
+mod signing_key;
 
 pub use crate::{
     error::{Error, Result},

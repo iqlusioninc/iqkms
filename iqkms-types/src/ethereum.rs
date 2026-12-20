@@ -8,11 +8,8 @@ pub use ethereum_types::{
 
 use crate::{Error, Result};
 use crypto::{
-    digest::{Digest, Update, sha3::Keccak256},
-    elliptic_curve::{
-        sec1::{self, ToEncodedPoint},
-        secp256k1::EncodedPoint,
-    },
+    digest::{Digest, sha3::Keccak256},
+    elliptic_curve::{sec1, secp256k1::EncodedPoint},
     signature::ecdsa::secp256k1::VerifyingKey,
 };
 use std::{fmt, str::FromStr};
@@ -137,7 +134,7 @@ impl TryFrom<&EncodedPoint> for Address {
     fn try_from(point: &EncodedPoint) -> Result<Address> {
         match point.coordinates() {
             sec1::Coordinates::Uncompressed { x, y } => {
-                let digest = Keccak256::new().chain(x).chain(y).finalize();
+                let digest = Keccak256::new().chain_update(x).chain_update(y).finalize();
 
                 // Take the last 20 bytes of the digest as the address
                 #[allow(clippy::arithmetic_side_effects)]
@@ -212,7 +209,7 @@ mod tests {
         ];
 
         for checksummed_addr in addr_list {
-            let addr = checksummed_addr.parse::<Address>().unwrap();
+            let addr = checksummed_addr.parse::<Address>().expect("EIP-55 example");
             assert_eq!(addr.to_string(), checksummed_addr);
         }
     }

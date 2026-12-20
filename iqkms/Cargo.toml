@@ -8,10 +8,10 @@ providing a gRPC API and support for a variety of key storage methods.
 authors = ["Tony Arcieri <tony@iqlusion.io>"]
 license = "Apache-2.0"
 homepage = "https://github.com/iqlusioninc/iqkms/"
-repository = "https://github.com/iqlusioninc/iqkms/tree/main/ethers-iqkms"
+repository = "https://github.com/iqlusioninc/iqkms/tree/main/iqkms"
 categories = ["cryptography"]
 keywords = ["iqkms", "kms"]
-rust-version = "1.85"
+rust-version = "1.88"
 edition = "2024"
 readme = "README.md"
 
@@ -19,8 +19,8 @@ readme = "README.md"
 proto = { package = "iqkms-proto", version = "0.0.1", path = "../iqkms-proto" }
 
 # 3rd party dependencies
-tokio = { version = "1", features = ["full"] }
-tonic = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+tonic = "0.14.11"
 
 # optional dependencies
 types = { package = "iqkms-types", version = "0.0.1", optional = true, path = "../iqkms-types" }

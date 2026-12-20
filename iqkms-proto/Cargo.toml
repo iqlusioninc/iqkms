@@ -8,16 +8,17 @@ homepage = "https://github.com/iqlusioninc/iqkms/"
 repository = "https://github.com/iqlusioninc/iqkms/tree/main/iqkms-proto"
 categories = ["cryptography", "data-structures", "encoding"]
 keywords = ["iqkms", "kms"]
-rust-version = "1.85"
+rust-version = "1.88"
 edition = "2024"
 readme = "README.md"
 
 [dependencies]
-prost = "0.11"
-tonic = "0.8"
+prost = "0.14"
+tonic-prost = "0.14.11"
+tonic = "0.14.11"
 
 [build-dependencies]
-tonic-build = "0.8"
+tonic-prost-build = "0.14.11"
 
 [package.metadata.docs.rs]
 all-features = true

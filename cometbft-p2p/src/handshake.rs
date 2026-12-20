@@ -81,7 +81,7 @@ impl Message for InitialMessage {
             if len as usize == size_of::<EphemeralPublic>() {
                 buf.copy_to_slice(&mut self.pub_key.0);
             } else {
-                return Err(DecodeError::new("expected a 32-byte X25519 public key"));
+                return Err(proto::decode_error("expected a 32-byte X25519 public key"));
             }
         }
 
@@ -219,7 +219,7 @@ impl AwaitingResponse {
     pub fn got_signature(&self, auth_sig_msg: proto::p2p::AuthSigMessage) -> Result<PublicKey> {
         let peer_pubkey: PublicKey = auth_sig_msg
             .pub_key
-            .ok_or(DecodeError::new("public key missing from `AuthSigMsg`"))?
+            .ok_or(proto::decode_error("public key missing from `AuthSigMsg`"))?
             .try_into()?;
 
         peer_pubkey.verify(&self.transcript_hash, &auth_sig_msg.sig)?;
@@ -282,16 +282,16 @@ mod tests {
     }
 
     #[test]
-    fn initial_handshake_decode() {
+    fn initial_handshake_decode() -> crate::Result<()> {
         let handshake_msg =
-            InitialMessage::decode_length_delimited(ALICE_HANDSHAKE_INITIAL_MSG.as_slice())
-                .unwrap();
+            InitialMessage::decode_length_delimited(ALICE_HANDSHAKE_INITIAL_MSG.as_slice())?;
 
         assert_eq!(handshake_msg.pub_key, ALICE_X25519_PK);
+        Ok(())
     }
 
     #[test]
-    fn handshake_happy_path() {
+    fn handshake_happy_path() -> crate::Result<()> {
         let alice_sk = ed25519::SigningKey::from_bytes(&ALICE_ED25519_SK);
         let bob_sk = ed25519::SigningKey::from_bytes(&BOB_ED25519_SK);
 
@@ -307,8 +307,8 @@ mod tests {
         assert_eq!(&alice_eph_pk.pub_key, &ALICE_X25519_PK);
         assert_eq!(&bob_eph_pk.pub_key, &BOB_X25519_PK);
 
-        let (alice_challenge, _alice_cs) = alice_hs.got_key(bob_eph_pk.pub_key).unwrap();
-        let (bob_challenge, _bob_cs) = bob_hs.got_key(alice_eph_pk.pub_key).unwrap();
+        let (alice_challenge, _alice_cs) = alice_hs.got_key(bob_eph_pk.pub_key)?;
+        let (bob_challenge, _bob_cs) = bob_hs.got_key(alice_eph_pk.pub_key)?;
 
         let alice_sig = proto::p2p::AuthSigMessage {
             pub_key: Some(PublicKey::from(&alice_pk).into()),
@@ -328,21 +328,22 @@ mod tests {
             &BOB_HANDSHAKE_SIG_MSG
         );
 
-        let alice_authenticated_pk = bob_challenge.got_signature(alice_sig).unwrap();
-        let bob_authenticated_pk = alice_challenge.got_signature(bob_sig).unwrap();
+        let alice_authenticated_pk = bob_challenge.got_signature(alice_sig)?;
+        let bob_authenticated_pk = alice_challenge.got_signature(bob_sig)?;
 
-        assert_eq!(alice_pk, alice_authenticated_pk.ed25519().unwrap());
-        assert_eq!(bob_pk, bob_authenticated_pk.ed25519().unwrap());
+        assert_eq!(Some(alice_pk), alice_authenticated_pk.ed25519());
+        assert_eq!(Some(bob_pk), bob_authenticated_pk.ed25519());
+        Ok(())
     }
 
     #[test]
     fn handshake_rejects_low_order_points() {
         for point in LOW_ORDER_POINTS {
             let (mut handshake, _) = InitialState::new_with_ephemeral_key(ALICE_X25519_SK);
-            let err = handshake.got_key(EphemeralPublic(*point)).err().unwrap();
+            let result = handshake.got_key(EphemeralPublic(*point));
             assert!(matches!(
-                err,
-                Error::Crypto(CryptoError(InternalCryptoError::InsecureKey))
+                result,
+                Err(Error::Crypto(CryptoError(InternalCryptoError::InsecureKey)))
             ));
         }
     }

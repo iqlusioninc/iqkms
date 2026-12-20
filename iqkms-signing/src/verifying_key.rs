@@ -1,3 +1,4 @@
+#[cfg(feature = "secp256k1")]
 use crypto::signature::ecdsa;
 
 /// Verifying key.

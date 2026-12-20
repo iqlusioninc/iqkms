@@ -1,12 +1,13 @@
-use crate::{Error, Result, VerifyingKey, keyring::Keyring};
+use crate::{Error, Result, VerifyingKey};
 use std::{
-    future::Future,
-    pin::Pin,
+    future::Ready,
     task::{Context, Poll},
 };
 use tower::Service;
 use types::Bytes;
 
+#[cfg(feature = "ethereum")]
+use crate::keyring::Keyring;
 #[cfg(feature = "ethereum")]
 use types::ethereum;
 
@@ -14,6 +15,7 @@ use types::ethereum;
 #[derive(Debug, Default)]
 pub struct SigningService {
     /// Signing keyring.
+    #[cfg(feature = "ethereum")]
     keyring: Keyring,
 }
 
@@ -24,12 +26,10 @@ impl SigningService {
     }
 
     /// Sign the given prehash using the key with the given handle.
+    #[cfg(feature = "ethereum")]
     fn sign_prehash(&self, key_handle: KeyHandle, prehash: &[u8]) -> Result<Response> {
         let signing_key = match key_handle {
-            #[cfg(feature = "ethereum")]
             KeyHandle::Ethereum(eth_addr) => self.keyring.find_by_eth_address(&eth_addr)?,
-            #[allow(unreachable_patterns)]
-            _ => return Err(Error),
         };
 
         let verifying_key = signing_key.verifying_key();
@@ -45,21 +45,20 @@ impl SigningService {
 impl Service<Request> for SigningService {
     type Response = Response;
     type Error = Error;
-    type Future = Pin<Box<dyn Future<Output = Result<Response>> + Send + 'static>>;
+    type Future = Ready<Result<Response>>;
 
     fn poll_ready(&mut self, _ctx: &mut Context<'_>) -> Poll<Result<()>> {
         Poll::Ready(Ok(()))
     }
 
     fn call(&mut self, request: Request) -> Self::Future {
-        let result = match request {
+        match request {
+            #[cfg(feature = "ethereum")]
             Request::SignPrehash {
                 key_handle,
                 prehash,
-            } => self.sign_prehash(key_handle, &prehash),
-        };
-
-        Box::pin(async { result })
+            } => std::future::ready(self.sign_prehash(key_handle, &prehash)),
+        }
     }
 }
 
@@ -68,6 +67,7 @@ impl Service<Request> for SigningService {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Request {
     /// Sign the provided prehash.
+    #[cfg(feature = "ethereum")]
     SignPrehash {
         /// Handle to the given signing key.
         key_handle: KeyHandle,
