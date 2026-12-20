@@ -17,11 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@1.85
+      - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - run: sudo apt-get install protobuf-compiler
-      - run: cargo clippy --all-features
+      - run: cargo clippy --locked --workspace --all-features --all-targets
 
   doc:
     runs-on: ubuntu-latest
@@ -30,13 +30,13 @@ jobs:
       - uses: RustCrypto/actions/cargo-cache@master
       - uses: dtolnay/rust-toolchain@stable
       - run: sudo apt-get install protobuf-compiler
-      - run: cargo doc --all-features
+      - run: cargo doc --locked --workspace --all-features --no-deps
 
   rustfmt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@1.85
+      - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
       - run: cargo fmt --all -- --check

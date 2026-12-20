@@ -2,7 +2,6 @@
 
 use crate::{Error, IdentitySecret, PeerId, Result, ed25519, proto};
 use ed25519_dalek::Verifier;
-use prost::DecodeError;
 use sha2::{Sha256, digest::Digest};
 use std::fmt::{self, Debug, Display};
 
@@ -134,11 +133,11 @@ impl TryFrom<&proto::crypto::PublicKey> for PublicKey {
                 ed25519::VerifyingKey::try_from(&bytes[..])
                     .map(Self::Ed25519)
                     .map_err(|_| {
-                        DecodeError::new("malformed PublicKey proto with invalid Ed25519 key")
+                        proto::decode_error("malformed PublicKey proto with invalid Ed25519 key")
                             .into()
                     })
             }
-            _ => Err(DecodeError::new(
+            _ => Err(proto::decode_error(
                 "malformed PublicKey proto or unsupported public key algorithm",
             )
             .into()),

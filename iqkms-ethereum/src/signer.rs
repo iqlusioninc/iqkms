@@ -36,25 +36,29 @@ where
             prehash: digest.clone(),
         };
 
-        let (signature, verifying_key) = match self.call_service(request).await {
-            Ok(signing::Response::SignPrehash {
-                signature,
-                verifying_key: VerifyingKey::EcdsaSecp256k1(verifying_key),
-            }) => (signature, verifying_key),
-            other => todo!("handle bad response: {:?}", other),
-        };
+        let signing::Response::SignPrehash {
+            signature,
+            verifying_key: VerifyingKey::EcdsaSecp256k1(verifying_key),
+        } = self.call_service(request).await?;
 
-        // TODO(tarcieri): less janky signature recovery API
+        // The signer may only supply (r, s). Recover the parity bit by
+        // matching the recovered public key with the configured key.
         let digest = <[u8; 32]>::try_from(digest.as_ref()).map_err(|_| Error::DigestMalformed)?;
-        let signature = secp256k1::RecoverableSignature::from_digest_bytes_trial_recovery(
+        let signature = secp256k1::Signature::from_slice(&signature)?;
+        let id = secp256k1::RecoveryId::trial_recovery_from_prehash(
             &verifying_key,
-            &digest.into(),
-            &secp256k1::Signature::try_from(signature.as_ref())?,
+            &digest,
+            &signature,
         )?;
 
+        // Ethereum encodes only the y parity in v, so neither of the
+        // recovery IDs that require x reduction can be represented.
+        if id.is_x_reduced() {
+            return Err(signing::Error.into());
+        }
         let r = signature.r().to_bytes().to_vec();
         let s = signature.s().to_bytes().to_vec();
-        let v = u8::from(signature.recovery_id()) + 27;
+        let v = id.to_byte() + 27;
 
         Ok(Signature { r, s, v: v.into() })
     }
@@ -65,7 +69,7 @@ where
             .clone()
             .ready()
             .await
-            .expect("signing service not ready") // TODO(tarcieri): handle this?
+            .map_err(signing::Error::from)?
             .call(req)
             .await
             .map_err(Into::into)

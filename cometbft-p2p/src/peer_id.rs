@@ -1,8 +1,7 @@
 //! Secret Connection peer IDs.
 
-use crate::{Error, VerifyPeerError};
+use crate::{Error, VerifyPeerError, proto};
 use base16ct::mixed as hex;
-use prost::DecodeError;
 use std::{
     fmt::{self, Debug, Display},
     str::FromStr,
@@ -99,11 +98,11 @@ impl FromStr for PeerId {
 
     fn from_str(s: &str) -> Result<Self, Error> {
         // Accept either upper or lower case hex
-        let bytes = hex::decode_vec(s).map_err(|_| DecodeError::new("hex decoding error"))?;
+        let bytes = hex::decode_vec(s).map_err(|_| proto::decode_error("hex decoding error"))?;
         bytes
             .try_into()
             .map(Self)
-            .map_err(|_| DecodeError::new("invalid peer ID length").into())
+            .map_err(|_| proto::decode_error("invalid peer ID length").into())
     }
 }
 
@@ -119,7 +118,7 @@ mod tests {
     fn verify_peer() {
         assert!(PEER_ID_1.verify(PEER_ID_1).is_ok());
 
-        let err = PEER_ID_1.verify(PEER_ID_2).unwrap_err();
+        let err = PEER_ID_1.verify(PEER_ID_2).expect_err("different peer IDs");
         assert_eq!(
             err,
             VerifyPeerError {

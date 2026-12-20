@@ -7,7 +7,7 @@ on:
       - "Cargo.*"
       - "cometbft-p2p/**"
   push:
-    branches: master
+    branches: main
 
 defaults:
   run:

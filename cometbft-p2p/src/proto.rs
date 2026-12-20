@@ -46,5 +46,12 @@ pub(crate) fn decode_length_delimiter_inclusive(frame: &[u8]) -> crate::Result<u
     let length_delimiter_len = prost::length_delimiter_len(len);
     length_delimiter_len
         .checked_add(len)
-        .ok_or_else(|| prost::DecodeError::new("length overflow").into())
+        .ok_or_else(|| decode_error("length overflow").into())
+}
+
+/// Keep producing the same error type for our hand-written message decoder
+/// and field validation. Prost 0.14.2 deprecated its only general constructor.
+#[allow(deprecated)]
+pub(crate) fn decode_error(reason: &'static str) -> prost::DecodeError {
+    prost::DecodeError::new(reason)
 }

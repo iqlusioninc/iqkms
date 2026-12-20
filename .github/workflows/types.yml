@@ -3,7 +3,7 @@ name: types
 on:
   pull_request:
     paths:
-      - ".github/workflows/signing.yml"
+      - ".github/workflows/types.yml"
       - "Cargo.*"
       - "iq-crypto/**"
       - "iqkms-types/**"
@@ -33,5 +33,5 @@ jobs:
         with:
           toolchain: ${{ matrix.rust }}
       - run: cargo test --no-default-features
-      - run: cargo test
-      - run: cargo test --release
+      - run: cargo test --all-features
+      - run: cargo test --all-features --release

@@ -150,30 +150,32 @@ mod tests {
     );
 
     #[test]
-    fn encrypt() {
+    fn encrypt() -> crate::Result<()> {
         let kdf = Kdf::derive_encryption_keys(&HANDSHAKE_SHARED_SECRET, false);
         let mut send_state = CipherState::new(kdf).send_state;
 
-        let mut frame1 = Frame::from_plaintext(MSG1_PT).unwrap();
-        send_state.encrypt_frame(&mut frame1).unwrap();
+        let mut frame1 = Frame::from_plaintext(MSG1_PT)?;
+        send_state.encrypt_frame(&mut frame1)?;
         assert_eq!(frame1.bytes, MSG1_CT);
 
-        let mut frame2 = Frame::from_plaintext(MSG2_PT).unwrap();
-        send_state.encrypt_frame(&mut frame2).unwrap();
+        let mut frame2 = Frame::from_plaintext(MSG2_PT)?;
+        send_state.encrypt_frame(&mut frame2)?;
         assert_eq!(frame2.bytes, MSG2_CT);
+        Ok(())
     }
 
     #[test]
-    fn decrypt() {
+    fn decrypt() -> crate::Result<()> {
         let kdf = Kdf::derive_encryption_keys(&HANDSHAKE_SHARED_SECRET, true);
         let mut recv_state = CipherState::new(kdf).recv_state;
 
         let mut frame1 = Frame::from_ciphertext(MSG1_CT);
-        recv_state.decrypt_frame(&mut frame1).unwrap();
-        assert_eq!(frame1.plaintext().unwrap(), MSG1_PT);
+        recv_state.decrypt_frame(&mut frame1)?;
+        assert_eq!(frame1.plaintext()?, MSG1_PT);
 
         let mut frame2 = Frame::from_ciphertext(MSG2_CT);
-        recv_state.decrypt_frame(&mut frame2).unwrap();
-        assert_eq!(frame2.plaintext().unwrap(), MSG2_PT);
+        recv_state.decrypt_frame(&mut frame2)?;
+        assert_eq!(frame2.plaintext()?, MSG2_PT);
+        Ok(())
     }
 }
