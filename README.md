@@ -1,13 +1,15 @@
 # ![iqkms](https://raw.githubusercontent.com/iqlusioninc/iqkms/main/.img/iqkms.svg)
 
-Cryptographic key management service providing a gRPC API and support
-for a variety of key storage methods including [YubiHSM2] devices.
+Experimental Rust key management service with a gRPC API.
 
 ## Status
 
-iqkms is currently in an early stage of development and is not ready to use.
+The [daemon](iqkmsd) starts with an empty keyring. It has no key provisioning,
+request authorization, or hardware backend. Use test keys only.
 
-Please check back later.
+For a working example, run `cargo test -p alloy-signer-iqkms --test ethereum`
+with Rust 1.94.1 or later and `protoc` installed. The [integration tests](alloy-signer-iqkms/tests/ethereum.rs)
+register a public example key and run the client and server in memory.
 
 ## Features
 
@@ -15,10 +17,12 @@ Please check back later.
     - [ ] Consensus signatures (i.e. "privval" support)
 - [ ] Cosmos
   - [ ] Cosmos SDK-compatible transaction signatures
-- [ ] Ethereum
-  - [x] EIP-155 signatures
-  - [x] EIP-712 signatures
-  - [ ] Transaction signing
+- [x] Ethereum digest signing over gRPC
+  - [x] [Alloy](alloy-signer-iqkms) personal messages (EIP-191) and typed data (EIP-712)
+  - [x] Protected legacy (EIP-155) and dynamic fee (EIP-1559) transactions
+
+Alloy constructs the signing hash on the client. The server sees an address
+and digest and cannot enforce rules about the original transaction or message.
 
 ## Relationship to Tendermint KMS (a.k.a. tmkms)
 
@@ -58,6 +62,5 @@ licensed as above, without any additional terms or conditions.
 
 [//]: # (links)
 
-[YubiHSM2]: https://developers.yubico.com/YubiHSM2/
 [CODE_OF_CONDUCT.md]: https://github.com/iqlusioninc/iqkms/blob/main/CODE_OF_CONDUCT.md
 [CONTRIBUTING.md]: https://github.com/iqlusioninc/iqkms/blob/main/CONTRIBUTING.md

@@ -17,14 +17,10 @@ readme = "README.md"
 
 [dependencies]
 bytes = "1.2"
-crypto = { package = "iq-crypto", version = "0.0.1", optional = true, path = "../iq-crypto" }
-
-# 3rd party dependencies
-hex = { package = "base16ct", version = "0.2", optional = true, features = ["alloc"] }
-ethereum-types = { version = "0.14", optional = true, default-features = false }
+alloy-primitives = { version = "1.8.1", optional = true, features = ["k256"] }
 
 [features]
-ethereum = ["crypto/secp256k1", "crypto/sha3", "ethereum-types", "hex"]
+ethereum = ["dep:alloy-primitives"]
 
 [package.metadata.docs.rs]
 all-features = true

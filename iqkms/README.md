@@ -6,15 +6,25 @@
 ![Apache 2.0][license-image]
 ![Rust Version][rustc-image]
 
-Rust gRPC client library for *iqkms*: a cryptographic key management service
-providing a gRPC API and support for a variety of key storage methods.
+Rust gRPC client for the *iqkms* key management service.
 
 [Documentation][docs-link]
 
 ## About
 
 The `iqkms` crate is a *client library*. For the service executable itself,
-please see [iqkms](../iqkms).
+please see [iqkmsd](../iqkmsd).
+
+## Migrating from ethers
+
+Use [alloy-signer-iqkms](../alloy-signer-iqkms) for personal messages, typed
+data, and transactions. It replaces `ethers-iqkms`. Use `Signer::sign_message`
+for personal messages. EIP-155 applies to legacy transactions only.
+
+With the `ethereum` feature, `SignerClient::sign_digest` takes an Alloy
+`Address` and `B256` and returns a checked Alloy `Signature`. The legacy
+`sign_digest_with_eip155` RPC helper checks the chain-specific recovery value
+and also returns parity. Both methods expect a prepared digest.
 
 ## Status
 

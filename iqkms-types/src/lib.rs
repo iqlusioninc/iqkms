@@ -23,13 +23,5 @@ pub mod ethereum;
 
 mod error;
 
-pub use crate::error::{BoxError, Error, Result};
+pub use crate::error::BoxError;
 pub use bytes::{self, Bytes};
-
-#[cfg(feature = "crypto")]
-#[cfg_attr(docsrs, doc(cfg(feature = "crypto")))]
-pub use crypto;
-
-#[cfg(feature = "hex")]
-#[cfg_attr(docsrs, doc(cfg(feature = "hex")))]
-pub use hex;

@@ -10,6 +10,22 @@ gRPC service for computing Ethereum signatures using keys stored in *iqkms*.
 
 [Documentation][docs-link]
 
+## Signing digests
+
+Both RPCs accept a 32-byte digest and an Ethereum address with the `0x`
+prefix. Mixed-case addresses must pass the EIP-55 checksum. Addresses written
+entirely in lowercase or uppercase hex are accepted without a checksum.
+
+`SignDigest` returns `r` and `s` as 32-byte big-endian integers and `v` as
+27 or 28. `SignEip155` uses `v = 2 * chain_id + 35 + parity` for protected
+legacy transactions. It rejects a chain ID if either possible value of
+`v` would overflow the protobuf `uint64` field.
+
+The caller must include the chain ID in the [EIP-155 signing
+preimage](https://eips.ethereum.org/EIPS/eip-155#specification) before
+hashing. The service receives only the digest and cannot check the
+transaction fields or enforce a policy over them.
+
 ## Status
 
 iqkms is currently in an early stage of development and is not ready to use.

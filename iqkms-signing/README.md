@@ -13,7 +13,9 @@ keys stored in *iqkms*.
 
 ## About
 
-This is the main executable for the iqkms application.
+Register an explicit secp256k1 signer with `SigningService::add_secp256k1`
+when the `ethereum` feature is enabled. The service starts empty and
+rejects duplicate addresses without replacing the first signer.
 
 ## Status
 

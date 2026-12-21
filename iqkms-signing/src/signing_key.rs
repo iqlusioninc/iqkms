@@ -1,9 +1,5 @@
 use crate::{Error, Result, VerifyingKey};
-use crypto::{
-    digest::{Digest, sha2::Sha256},
-    rand::{OsRng, RngCore},
-    signature::{ecdsa, hazmat::PrehashSigner},
-};
+use crypto::signature::{ecdsa, hazmat::PrehashSigner};
 use std::fmt::{self, Debug};
 use types::Bytes;
 
@@ -16,39 +12,14 @@ pub enum SigningKey {
 }
 
 impl SigningKey {
-    /// Generate a random ECDSA/secp256k1 key.
-    // TODO(tarcieri): unified `generate` method with algorithm parameter
-    #[cfg(feature = "secp256k1")]
-    #[cfg_attr(docsrs, doc(cfg(feature = "secp256k1")))]
-    #[allow(dead_code)] // TODO(tarcieri): use me!
-    pub fn generate_secp256k1() -> Self {
-        let mut bytes = [0u8; 32];
-
-        loop {
-            OsRng.fill_bytes(&mut bytes);
-
-            if let Ok(signing_key) = ecdsa::secp256k1::SigningKey::from_bytes(&bytes) {
-                // TODO(tarcieri): zeroize bytes
-                return signing_key.into();
-            }
-        }
-    }
-
-    /// Sign the given message with this key.
-    // TODO(tarcieri): support for customizing hash function used
-    #[allow(dead_code)] // TODO(tarcieri): use me!
-    pub fn sign(&self, msg: &[u8]) -> Result<Bytes> {
-        self.sign_prehash(&Sha256::digest(msg))
-    }
-
     /// Sign the given prehashed message digest with this key.
-    pub fn sign_prehash(&self, msg_digest: &[u8]) -> Result<Bytes> {
+    pub fn sign_prehash(&self, msg_digest: &[u8; 32]) -> Result<Bytes> {
         match self {
             #[cfg(feature = "secp256k1")]
             Self::EcdsaSecp256k1(sk) => {
                 PrehashSigner::<ecdsa::secp256k1::Signature>::sign_prehash(sk, msg_digest)
                     .map(|sig| sig.to_vec().into())
-                    .map_err(|_| Error)
+                    .map_err(|_| Error::SigningFailed)
             }
         }
     }
