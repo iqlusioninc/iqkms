@@ -14,7 +14,8 @@ register a public example key and run the client and server in memory.
 ## Features
 
 - [ ] CometBFT
-    - [ ] Consensus signatures (i.e. "privval" support)
+  - [x] [Validator message encoding and Ed25519 signing](cometbft-privval)
+  - [ ] Remote validator sessions and durable double-signing protection
 - [ ] Cosmos
   - [ ] Cosmos SDK-compatible transaction signatures
 - [x] Ethereum digest signing over gRPC
