@@ -1,0 +1,28 @@
+name: cometbft-privval
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/cometbft-privval.yml"
+      - "Cargo.*"
+      - "cometbft-privval/**"
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        rust: ["1.88.0", stable]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: ${{ matrix.rust }}
+      - run: cargo test --locked -p cometbft-privval
+      - run: cargo test --locked -p cometbft-privval --all-features

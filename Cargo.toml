@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "cometbft-p2p",
+    "cometbft-privval",
     "alloy-signer-iqkms",
     "iq-crypto",
     "iqkms",
